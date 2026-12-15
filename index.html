@@ -235,7 +235,7 @@ mark[data-tg]::before{content:attr(data-tg);font:600 .72em/1 system-ui,sans-seri
 </div>
 <div id="buildView" hidden>
   <div class="tool"><input type="search" id="q2" placeholder="Search papers and full texts" aria-label="Search papers"><select id="f2" class="btn" aria-label="Show papers from"></select><button class="btn" id="tidy">Tidy cards</button><span class="stat" id="stat2" role="status">Saved in this browser only</span></div>
-  <p class="hint">Drag cards anywhere and click a card's title to open it. Drag empty space to move around. Hold Shift and drag a box to select several cards, then drag any of them to move them together (Shift or Ctrl+click adds a card; Esc clears). Select words in its text, then drag them onto a section on the right, or pick a section in the bar that pops up. Scroll to move around; hold Ctrl (⌘ on a Mac) and scroll to zoom. Ctrl+Z (⌘Z) undoes your last change.</p>
+  <p class="hint">Drag cards anywhere and click a card's title to open it. Drag empty space to move around. Hold Shift and drag a box to select several cards, then drag any of them to move them together (Shift or Ctrl+click adds a card; Esc clears). Select words in its text, then drag them onto a section on the right, or pick a section in the bar that pops up. Hold Ctrl (⌘ on a Mac) and scroll to zoom. Ctrl+Z (⌘Z) undoes your last change.</p>
   <div class="ws"><div class="vp" id="vp"><div class="world" id="world"></div><div class="selinfo" id="selinfo" hidden></div><div class="zoom"><button id="zout" aria-label="Zoom out">−</button><button id="zl" aria-label="Zoom to 100%">100%</button><button id="zin" aria-label="Zoom in">+</button><button id="zfit">Fit</button></div></div><div class="reader" id="reader" hidden></div><aside class="rail" id="rail" aria-label="Your sections"></aside><button class="railtg" id="railtg" aria-expanded="true">Hide sections</button></div>
 </div>
 <div class="selbar" id="selbar" hidden></div>
@@ -789,9 +789,7 @@ vp.addEventListener("pointerup",endPT);vp.addEventListener("pointercancel",endPT
 vp.addEventListener("wheel",e=>{
   const r=vp.getBoundingClientRect();
   if(e.ctrlKey||e.metaKey){e.preventDefault();zoomAt(VIEW.z*Math.exp(-e.deltaY*.0025),e.clientX-r.left,e.clientY-r.top);return}
-  const tx=e.target.closest(".tx,.pv,.addt textarea");
-  if(tx&&tx.scrollHeight>tx.clientHeight+1&&!e.shiftKey&&Math.abs(e.deltaY)>=Math.abs(e.deltaX)){const dn=e.deltaY>0;if(dn?tx.scrollTop+tx.clientHeight<tx.scrollHeight-1:tx.scrollTop>0)return}
-  e.preventDefault();hideSel();VIEW.x-=e.shiftKey&&!e.deltaX?e.deltaY:e.deltaX;VIEW.y-=e.shiftKey&&!e.deltaX?0:e.deltaY;applyView();clearTimeout(vp._t);vp._t=setTimeout(()=>lsSet("mop-view",VIEW),300);
+  // Plain wheel scrolls the page (or the text under the pointer) as usual; drag empty space to pan.
 },{passive:false});
 function hlClick(e){
   const sp=e.target.closest(".textLayer span[data-o]");
