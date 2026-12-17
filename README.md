@@ -10,10 +10,12 @@ The board starts empty with five example sections (Introduction, Background and 
 
 ## Features
 
-- **Sort papers:** add papers from PDF (title, authors and abstract are read from the file), then drag each card into one or more sections. Hold Alt (Option on a Mac) while dropping to keep a paper in several sections.
+- **Sort papers:** drop a PDF on “Add a paper” (title, authors and abstract are read from the file), then drag each card into one or more sections. Hold Alt (Option on a Mac) while dropping to keep a paper in several sections.
 - **Coverage meter:** shows how many papers each section has and flags thin sections.
-- **Reading status:** mark each paper as Not read, Skimmed or Read, and write notes on it.
-- **Build sections:** a zoomable canvas with every paper as a card. Open a paper's PDF or text, highlight and tag passages, and drag them into a section as building blocks for your writing.
+- **Reading status:** mark each paper as Not read, Skimmed or Read, and write notes on it. Arrange cards by author, year or reading status.
+- **Build sections:** a zoomable canvas with every paper as a card. Open a paper's PDF or text, or read it full screen, highlight passages in five colours, and drag them into a section as building blocks for your writing. Widen the sections bar to see the blocks as a grid.
+- **Drawing tools:** draw over the canvas with a marker, lines, arrows, rectangles and ellipses in five colours, add text notes, and erase or move what you drew.
+- **Dark and light themes:** switch with the moon and sun buttons.
 - **Copy outline:** copies your sections, their papers and your notes as plain text.
 - **Undo and redo** with Ctrl+Z and Ctrl+Shift+Z (⌘ on a Mac).
 
