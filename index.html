@@ -909,7 +909,7 @@ $("dlg").addEventListener("click",async e=>{
   syncCustom(S.custom);S.assign[k]=[...$("dlg").querySelectorAll("input[data-nfsec]:checked")].map(x=>x.dataset.nfsec);
   const rd=($("dlg").querySelector("input[name=nfrd]:checked")||{}).value||"n";S.read=S.read||{};S.read[k]=rd;
   if(id){const M=NEWP.m.M;PDFS[k]={M,id};TX[k]=M.text;W.ft[k]={src:"pdf",name:NEWP.file.name,len:0,pdf:id};change2()}
-  NEWP=null;$("veil").classList.remove("on");render();change();
+  NEWP=null;$("veil").classList.remove("on");render();change();if(isBuild()){renderTop();tidy(true);renderRail();renderWorld();centerOn(k)}
   const c=document.querySelector(`.card[data-k="${CSS.escape(k)}"]`);if(c){c.scrollIntoView({behavior:"smooth",block:"center",inline:"center"});c.classList.add("flash");setTimeout(()=>c.classList.remove("flash"),2000)}
   $("stat").textContent="Paper added"+(id?" with its PDF":"");
 });
