@@ -528,6 +528,12 @@ function clean2(d){
 let W=clean2(lsGet("mop-work",null)), VIEW=lsGet("mop-view",{x:24,y:24,z:.85}), OPEN=lsGet("mop-open",{}), activeSec=lsGet("mop-act",null);
 let ref2=null,DB=null,writing2=false,dirty2=false,tmr2=null,lastSent2="",ro2=false,FRONT=null,ADDING=null,NOTEOPEN=null,PEND=null,DP=null,LASTDEL=null;
 const TX={},PDFS={};let ASSETS=null;
+/* PDFs: Claude's file storage when present, otherwise this browser's IndexedDB */
+const BLOBDB=(()=>{let p=null;const open=()=>p||(p=new Promise((ok,no)=>{const r=indexedDB.open("mop-pdfs",1);r.onupgradeneeded=()=>r.result.createObjectStore("pdfs");r.onsuccess=()=>ok(r.result);r.onerror=()=>{p=null;no(r.error)}}));
+  const tx=(m,f)=>open().then(db=>new Promise((ok,no)=>{const t=db.transaction("pdfs",m),q=f(t.objectStore("pdfs"));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>no(t.error)}));
+  return{put:(id,b)=>tx("readwrite",s=>s.put(b,id)),get:id=>tx("readonly",s=>s.get(id))}})();
+async function blobBytes(id){if(id.startsWith("idb-")){const b=await BLOBDB.get(id);if(!b)throw new Error("missing");return new Uint8Array(await b.arrayBuffer())}const r=await fetch("/_blob/"+id);if(!r.ok)throw new Error("fetch");return new Uint8Array(await r.arrayBuffer())}
+async function storePdf(file){if(ASSETS)return (await ASSETS.upload(file,{type:"application/pdf"})).id;const id="idb-"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);await BLOBDB.put(id,new Blob([await file.arrayBuffer()],{type:"application/pdf"}));return id}
 const vp=$("vp"),world=$("world"),rail=$("rail"),selbar=$("selbar");
 const stat2=t=>{$("stat2").innerHTML=t};
 const textOf=(k,src)=>src==="f"?(TX[k]??""):(byK[k]?.a||"");
@@ -640,7 +646,7 @@ async function loadText(k){
   let t=null;
   try{if(DB){const d=await DB.doc("texts/"+k).get();if(d.exists){const v=d.data();t=String(v.t||"");const n=+v.n||1;for(let i=1;i<n;i++){const q=await DB.doc("texts/"+k+"/parts/"+i).get();if(q.exists)t+=String(q.data().t||"")}}}}catch(e){}
   if(t===null)t=lsGet("mop-text:"+k,null);
-  if(t===null&&W.ft[k]&&W.ft[k].pdf){try{const id=W.ft[k].pdf,lib=await loadPdfJs();let P=PDFS[k];if(!P||P.id!==id){const r=await fetch("/_blob/"+id);if(r.ok)P=PDFS[k]={M:await pdfModel(lib,new Uint8Array(await r.arrayBuffer())),id}}if(P)t=P.M.text}catch(e){}}
+  if(t===null&&W.ft[k]&&W.ft[k].pdf){try{const id=W.ft[k].pdf,lib=await loadPdfJs();let P=PDFS[k];if(!P||P.id!==id){P=PDFS[k]={M:await pdfModel(lib,await blobBytes(id)),id}}if(P)t=P.M.text}catch(e){}}
   TX[k]=t===null?"":t;delete TX["_l"+k];
   if(t===null){stat2("This paper's full text isn't reachable right now")}
   renderWorld();
@@ -689,7 +695,7 @@ async function mountPDF(k,el){
   try{
     const lib=await loadPdfJs();
     let P=PDFS[k];
-    if(!P||P.id!==id){say("Loading the PDF…");const r=await fetch("/_blob/"+id);if(!r.ok)throw new Error("fetch");P=PDFS[k]={M:await pdfModel(lib,new Uint8Array(await r.arrayBuffer())),id}}
+    if(!P||P.id!==id){say("Loading the PDF…");P=PDFS[k]={M:await pdfModel(lib,await blobBytes(id)),id}}
     if(TX[k]===undefined||TX[k]==="")TX[k]=P.M.text;
     el.innerHTML="";const W0=584;
     for(const pg of P.M.pages){
@@ -897,7 +903,7 @@ $("dlg").addEventListener("click",async e=>{
   if(e.target.id!=="nf_ok"||!NEWP||!NEWP.m)return;
   const t=$("nf_t").value.replace(/\s+/g," ").trim();if(t.length<3){$("nf_msg").textContent="Give the paper a title.";return}
   const b=e.target;b.disabled=true;const msg=x=>$("nf_msg").textContent=x;
-  let id="";if(ASSETS){msg("Saving the PDF with your board…");try{id=(await ASSETS.upload(NEWP.file,{type:"application/pdf"})).id}catch(er){msg(er&&er.code==="too_large"?"The PDF is over 20 MB, so it can't be stored. The card is added without it.":"The PDF couldn't be stored. The card is added without it.")}}
+  let id="";{msg("Saving the PDF with your board…");try{id=await storePdf(NEWP.file)}catch(er){msg(er&&er.code==="too_large"?"The PDF is over 20 MB, so it can't be stored. The card is added without it.":"The PDF couldn't be stored. The card is added without it.")}}
   const k="U"+Date.now().toString(36).toUpperCase()+Math.random().toString(36).slice(2,5).toUpperCase();
   S.custom=S.custom||{};S.custom[k]={au:$("nf_au").value.trim(),y:$("nf_y").value.trim(),t,a:$("nf_a").value.trim(),doi:$("nf_doi").value.trim().replace(/^https?:\/\/(dx\.)?doi\.org\//,""),v:""};
   syncCustom(S.custom);S.assign[k]=[...$("dlg").querySelectorAll("input[data-nfsec]:checked")].map(x=>x.dataset.nfsec);
@@ -1079,7 +1085,7 @@ world.addEventListener("change",async e=>{
   try{if(/\.pdf$/i.test(f.name)||f.type==="application/pdf"){msg("Loading the PDF reader…");const lib=await loadPdfJs();
       const M=await pdfModel(lib,new Uint8Array(await f.arrayBuffer()),msg);
       if(norm(M.text).length<200){msg("This PDF has almost no selectable text (it may be a scan). Paste the text instead.");return}
-      let id="";if(ASSETS){msg("Saving the PDF with your board…");try{id=(await ASSETS.upload(f,{type:"application/pdf"})).id}catch(er){msg(er&&er.code==="too_large"?"The PDF is over 20 MB, so only its text is saved.":"The PDF itself couldn't be stored, so only its text is saved.")}}
+      let id="";{msg("Saving the PDF with your board…");try{id=await storePdf(f)}catch(er){msg(er&&er.code==="too_large"?"The PDF is over 20 MB, so only its text is saved.":"The PDF itself couldn't be stored, so only its text is saved.")}}
       if(id)PDFS[k]={M,id};await saveText(k,M.text,"pdf",f.name,id||"");if(!id)setTimeout(()=>stat2("PDF stored as text only"),50)}
     else{await saveText(k,await f.text(),"file",f.name)}}
   catch(err){msg("Couldn't read that file here. Paste the text instead.")}
@@ -1249,7 +1255,7 @@ async function mountReaderPDF(k,el,w,frac){
   const say=t=>{el.innerHTML=`<div class="pvmsg">${esc(t)}</div>`};
   try{
     const id=el.dataset.pdf,lib=await loadPdfJs();let P=PDFS[k];
-    if(!P||P.id!==id){const r=await fetch("/_blob/"+id);if(!r.ok)throw new Error("fetch");P=PDFS[k]={M:await pdfModel(lib,new Uint8Array(await r.arrayBuffer())),id}}
+    if(!P||P.id!==id){P=PDFS[k]={M:await pdfModel(lib,await blobBytes(id)),id}}
     if(!el.isConnected)return;if(TX[k]===undefined||TX[k]==="")TX[k]=P.M.text;
     el.innerHTML="";const ratio=Math.min(2.2,(window.devicePixelRatio||1)*1.3);
     const paint=async d=>{if(d._busy||d.querySelector("canvas"))return;d._busy=true;const pg=d._pg,v=d._v;
